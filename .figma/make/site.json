@@ -1,0 +1,18 @@
+{
+  "title": "Karegar Aether — Abdul Muqeet Rehan",
+  "description": "Explore Abdul Muqeet Rehan’s engineering portfolio, featuring full-stack, blockchain, and applied AI projects, expertise, achievements, and contact options.",
+  "language": "en",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/favicon.png"
+  },
+  "openGraph": {
+    "image": "/brand/karegar-aether-og.jpg"
+  },
+  "accessibility": {
+    "addBypassLinks": true,
+    "ignoreReducedMotion": false
+  }
+}
