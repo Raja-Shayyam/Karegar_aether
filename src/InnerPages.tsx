@@ -243,7 +243,7 @@ function AchievementsPage({ navigate }: { navigate: Navigate }) {
           </TimelineItem>
           <TimelineItem marker="Ongoing" title="Independent engineering practice" text="Full-stack, blockchain, applied AI, and system-design learning through project work." />
         </div>
-        <div>
+        <div id="certificates">
           <div className="inner-section-title"><span>C / Credentials</span><h2>Certificates</h2></div>
           {certificates.length ? (
             <div className="credential-documents">

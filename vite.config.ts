@@ -4,8 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import siteConfiguration from './.figma/make/site.json'
-
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -21,7 +19,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
-      figmaSiteConfiguration(siteConfiguration),
+      figmaSiteConfiguration(loadSiteConfiguration()),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -74,6 +72,21 @@ type FigmaSiteConfiguration = {
   }
   accessibility?: {
     addBypassLinks?: boolean
+  }
+}
+
+function loadSiteConfiguration(): FigmaSiteConfiguration {
+  const configFile = new URL('./.figma/make/site.json', import.meta.url)
+  try {
+    return JSON.parse(fs.readFileSync(configFile, 'utf8')) as FigmaSiteConfiguration
+  } catch (error) {
+    if (!(error instanceof Error) || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return {
+      title: "Karegar Aether — Abdul Muqeet Rehan",
+      description: "Explore Abdul Muqeet Rehan’s engineering portfolio, featuring full-stack, blockchain, and applied AI projects, expertise, achievements, and contact options.",
+      openGraph: { image: '/brand/karegar-aether-og.jpg' },
+      accessibility: { addBypassLinks: true },
+    }
   }
 }
 

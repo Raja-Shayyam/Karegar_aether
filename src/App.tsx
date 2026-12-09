@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import AetherPointer from "./AetherPointer";
 import ContactForm from "./ContactForm";
 import HeroNetwork from "./HeroNetwork";
 import PrimaryNavigation from "./PrimaryNavigation";
+import { keepMenuFocus, mobileNavigation, navigationKey } from "./navigation";
 import ProjectConnections from "./ProjectConnections";
 import RouteLink from "./RouteLink";
 import { primaryProjects, projectPath, projects } from "./projectCatalog";
@@ -84,6 +85,8 @@ const expertise = [
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const stored = window.localStorage.getItem("karegar-theme");
     if (stored === "dark" || stored === "light") return stored;
@@ -94,6 +97,7 @@ export default function App() {
   const [location, setLocation] = useState(window.location.href);
   const route = new URL(location);
   const path = route.pathname;
+  const activeMobileLink = navigationKey(path, route.hash);
   const visibleProjects = primaryProjects.filter((project) =>
     matchesProjectFilter(filter, project.category, project.stack),
   );
@@ -169,15 +173,18 @@ export default function App() {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 768px)");
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setMenuOpen(false);
     };
+    const overflow = document.body.style.overflow;
     desktop.addEventListener("change", closeOnDesktop);
     document.body.style.overflow = "hidden";
+    mobilePanelRef.current?.querySelector("button")?.focus({ preventScroll: true });
     return () => {
       desktop.removeEventListener("change", closeOnDesktop);
-      document.body.style.overflow = "";
+      document.body.style.overflow = overflow;
+      menuButtonRef.current?.focus({ preventScroll: true });
     };
   }, [menuOpen]);
 
@@ -190,10 +197,10 @@ export default function App() {
   return (
     <div className="site-shell">
       <AetherPointer />
-      <header className={`navbar ${scrolled ? "is-scrolled" : ""}`}>
+      <header className={`navbar ${scrolled ? "is-scrolled" : ""}`} inert={menuOpen}>
         <div className="nav-inner">
           <BrandLockup />
-          <PrimaryNavigation path={path} navigate={navigate} />
+          <PrimaryNavigation path={path} hash={route.hash} navigate={navigate} />
           <div className="nav-actions">
             <button
               className="icon-button theme-toggle"
@@ -203,6 +210,7 @@ export default function App() {
               <Icon name={theme === "dark" ? "sun" : "moon"} />
             </button>
             <button
+              ref={menuButtonRef}
               className="icon-button menu-button"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
@@ -215,7 +223,8 @@ export default function App() {
         </div>
       </header>
 
-      <div id="mobile-navigation" className={`mobile-panel ${menuOpen ? "is-open" : ""}`} inert={!menuOpen}>
+      <div ref={mobilePanelRef} id="mobile-navigation" className={`mobile-panel ${menuOpen ? "is-open" : ""}`}
+        role="dialog" aria-label="Mobile menu" aria-modal={menuOpen || undefined} inert={!menuOpen} onKeyDown={keepMenuFocus}>
         <div className="mobile-panel-top">
           <BrandLockup compact />
           <button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu">
@@ -223,35 +232,19 @@ export default function App() {
           </button>
         </div>
         <nav aria-label="Mobile navigation">
-          {[
-            ["Home", "/"],
-            ["Journey", "/journey"],
-            ["Skills", "/expertise"],
-            ["Tools", "/tools"],
-            ["Work", "/work"],
-            ["Services", "/services"],
-            ["Achievements", "/achievements"],
-            ["Aether Lab", "/aether-lab"],
-            ["About", "/about"],
-            ["Contact", "/contact"],
-          ].map(([item, itemPath], index) => (
-            <a
-              className={path === itemPath || (itemPath === "/work" && path.startsWith("/work/")) ? "active" : ""}
-              key={item}
-              onClick={(event) => {
-                event.preventDefault();
-                navigate(itemPath);
-              }}
-              href={itemPath}
-            >
-              <span>0{index + 1}</span>{item}
-            </a>
-          ))}
+          {mobileNavigation.map(({ label, href, newTab }, index) => {
+            const content = <><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{label}</>;
+            return newTab ? (
+              <a key={href} href={href} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>{content}</a>
+            ) : (
+              <RouteLink key={href} to={href} navigate={navigate} aria-current={activeMobileLink === href ? "page" : undefined}>{content}</RouteLink>
+            );
+          })}
         </nav>
         <p>Engineering intelligent systems through software, blockchain, and applied AI.</p>
       </div>
 
-      <main key={path + route.search} className={path === "/" ? undefined : "route-enter"}>
+      <main key={path + route.search} className={path === "/" ? undefined : "route-enter"} inert={menuOpen}>
         {path === "/" ? (
           <>
         <section className="hero section-grid" id="home">
@@ -268,12 +261,23 @@ export default function App() {
               <a className="button button-primary" data-aether-ripple href="/work" onClick={(event) => { event.preventDefault(); navigate("/work"); }}>Explore my work <Icon name="arrow" /></a>
               <a className="button button-secondary" href="/resume/abdul-muqeet-rehan-resume.pdf" target="_blank" rel="noreferrer">Download résumé</a>
             </div>
-            <div className="hero-socials">
-              <a href="https://github.com/Raja-Shayyam" target="_blank" rel="noreferrer">GitHub ↗</a>
-              <a href="https://www.linkedin.com/in/abdul-muqeet-rehan-23bb44375" target="_blank" rel="noreferrer">LinkedIn ↗</a>
-              <a href="/contact" onClick={(event) => { event.preventDefault(); navigate("/contact"); }}>Contact me →</a>
+            <div className="hero-profile">
+              <nav className="hero-socials" aria-label="Professional links">
+                <a href="https://github.com/Raja-Shayyam" target="_blank" rel="noreferrer">
+                  GitHub <span aria-hidden="true">↗</span>
+                </a>
+                <a href="https://www.linkedin.com/in/abdul-muqeet-rehan-23bb44375" target="_blank" rel="noreferrer">
+                  LinkedIn <span aria-hidden="true">↗</span>
+                </a>
+                <RouteLink to="/contact" navigate={navigate}>
+                  Contact me <span aria-hidden="true">→</span>
+                </RouteLink>
+              </nav>
+              <p className="availability">
+                <span aria-hidden="true" />
+                Open to meaningful engineering opportunities
+              </p>
             </div>
-            <div className="availability"><span /> Open to meaningful engineering opportunities</div>
           </div>
 
           <div className="hero-art reveal reveal-delay">
@@ -408,7 +412,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="site-footer">
+      <footer className="site-footer" inert={menuOpen}>
         <div className="footer-inner section-grid">
           <BrandLockup />
           <p>Designed and engineered by Abdul Muqeet Rehan.</p>
